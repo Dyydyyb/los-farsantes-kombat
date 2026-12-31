@@ -4,11 +4,14 @@ import { FIGHTERS } from "./fighters.js";
 const baseImages = {};
 const portraitImages = {};
 const ultiSkinImages = {};
+const ultiAnimFrames = {}; // { pancho: { idle, punch, uppercut, kick, sweep, hurt } }
 const animFrames = {}; // { [fighterId]: { idle, punch, uppercut, kick, sweep, hurt } }
+export const cfkFrames = {}; // { idle, punch, uppercut, kick, sweep, hurt }
 export const propImages = {};
 
 const ANIM_LIST = ["idle", "punch", "uppercut", "kick", "sweep", "hurt"];
-const ULTI_SKINS = ["pancho", "saimon", "ceru", "tossi", "mari", "alelol"]; // auto-loads any real PNG skin present
+const ULTI_SKINS = ["pancho", "saimon", "ceru", "boffa", "tossi", "mari", "alelol"];
+const ULTI_ANIM_FIGHTERS = ["pancho"];
 const PROP_LIST = [
   "mic",
   "speaker",
@@ -25,10 +28,15 @@ const PROP_LIST = [
 
 let assetsReady = false;
 
-const ASSET_V = "?v=5";
+const ASSET_V = "?v=6";
 
 export function preloadFighterAssets() {
-  let remaining = FIGHTERS.length * (2 + ANIM_LIST.length) + ULTI_SKINS.length + PROP_LIST.length;
+  let remaining =
+    FIGHTERS.length * (2 + ANIM_LIST.length) +
+    ULTI_SKINS.length +
+    ULTI_ANIM_FIGHTERS.length * ANIM_LIST.length +
+    ANIM_LIST.length +
+    PROP_LIST.length;
   const done = () => {
     remaining -= 1;
     if (remaining <= 0) assetsReady = true;
@@ -65,6 +73,25 @@ export function preloadFighterAssets() {
     ultiSkinImages[id] = u;
   }
 
+  for (const id of ULTI_ANIM_FIGHTERS) {
+    ultiAnimFrames[id] = {};
+    for (const a of ANIM_LIST) {
+      const fr = new Image();
+      fr.onload = done;
+      fr.onerror = done;
+      fr.src = `assets/anims/${id}_ulti/${a}.png${ASSET_V}`;
+      ultiAnimFrames[id][a] = fr;
+    }
+  }
+
+  for (const a of ANIM_LIST) {
+    const fr = new Image();
+    fr.onload = done;
+    fr.onerror = done;
+    fr.src = `assets/anims/cfk/${a}.png${ASSET_V}`;
+    cfkFrames[a] = fr;
+  }
+
   for (const pr of PROP_LIST) {
     const pi = new Image();
     pi.onload = done;
@@ -94,17 +121,6 @@ function pickFrame(fighterId, anim, ultiFormTimer, t = 0) {
     }
   }
 
-  // Saimon & Pancho stay in their real ULTI SKIN for the ENTIRE duration of the ulti (except KO)!
-  if (ultiFormTimer > 0 && hasUltiSkin(fighterId) && anim !== "ko") {
-    return { img: ultiSkinImages[fighterId], isRealPose: true, poseKey: "ulti_skin" };
-  }
-
-  // Pancho flexes his Boca skin on victory too!
-  if (anim === "victory" && hasUltiSkin(fighterId) && fighterId === "pancho") {
-    return { img: ultiSkinImages[fighterId], isRealPose: true, poseKey: "ulti_skin" };
-  }
-
-  const frames = animFrames[fighterId] || {};
   let key = "idle";
   if (anim === "punch" || anim === "jab" || anim === "cross") key = "punch";
   else if (anim === "uppercut") key = "uppercut";
@@ -113,6 +129,23 @@ function pickFrame(fighterId, anim, ultiFormTimer, t = 0) {
   else if (anim === "hurt" || anim === "ko") key = "hurt";
   else if (anim === "crouch") key = "sweep";
   else key = "idle";
+
+  // Pancho in Boca Juniors ULTI now has ALL 6 REAL articulated poses!
+  if (ultiFormTimer > 0 && ultiAnimFrames[fighterId]?.[key]?.complete && ultiAnimFrames[fighterId][key].naturalWidth > 0) {
+    return { img: ultiAnimFrames[fighterId][key], isRealPose: key !== "idle", poseKey: key };
+  }
+
+  // Saimon, Ceru & Boffa stay in their real ULTI SKIN for the ENTIRE duration of the ulti (except KO)!
+  if (ultiFormTimer > 0 && hasUltiSkin(fighterId) && anim !== "ko") {
+    return { img: ultiSkinImages[fighterId], isRealPose: true, poseKey: "ulti_skin" };
+  }
+
+  // Pancho & Boffa flex their Boca skins on victory too!
+  if (anim === "victory" && hasUltiSkin(fighterId) && (fighterId === "pancho" || fighterId === "boffa")) {
+    return { img: ultiSkinImages[fighterId], isRealPose: true, poseKey: "ulti_skin" };
+  }
+
+  const frames = animFrames[fighterId] || {};
 
   const candidate = frames[key];
   if (candidate && candidate.complete && candidate.naturalWidth > 0) {

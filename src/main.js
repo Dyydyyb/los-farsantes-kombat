@@ -1,5 +1,5 @@
 import { FIGHTERS } from "./fighters.js";
-import { preloadFighterAssets, drawFighterSprite, drawPortrait, propImages } from "./sprites.js";
+import { preloadFighterAssets, drawFighterSprite, drawPortrait, propImages, cfkFrames } from "./sprites.js";
 import { STAGES, GROUND_Y, drawStage } from "./stages.js";
 import { audio } from "./audio.js";
 
@@ -242,7 +242,7 @@ function triggerUlti(caster, target) {
   caster.actionCooldown = 0.85;
   caster.attackHit = false;
   caster.vx = 0;
-  caster.ultiFormTimer = caster.data.id === "saimon" ? 6.0 : 4.8; // permanece en su skin durante toda la ulti!
+  caster.ultiFormTimer = ["saimon", "pancho", "boffa", "ceru"].includes(caster.data.id) ? 7.0 : 5.0;
 
   if (caster.data.id === "saimon") {
     // Shirt explodes into flying navy/grey fabric shards!
@@ -482,7 +482,7 @@ function fireUltiEffect(caster, quote) {
       });
     });
   } else if (u.type === "summon_cfk") {
-    // Invoca a su aliada para que pelee junto a Nacho durante 6 segundos!
+    // Invoca a su aliada para que pelee cuerpo a cuerpo junto a Nacho con animaciones reales!
     const spawnX = Math.max(STAGE_LEFT + 10, Math.min(STAGE_RIGHT - 10, caster.x - f * 58));
     summons.push({
       propKey: "cfk",
@@ -490,9 +490,11 @@ function fireUltiEffect(caster, quote) {
       x: spawnX,
       y: GROUND_Y,
       facing: f,
-      timer: 6.2,
-      attackCd: 0.7,
+      timer: 7.0,
+      attackCd: 0.45,
       lungeTimer: 0,
+      anim: "idle",
+      comboStep: 0,
     });
     spawnParticles(spawnX, GROUND_Y - 72, "#38b6ff", 18, 5.2, 0.06);
     spawnParticles(spawnX, GROUND_Y - 72, "#ffe047", 12, 4.4, 0.06);
@@ -515,83 +517,115 @@ function fireUltiEffect(caster, quote) {
       hitOnce: false,
     });
   } else if (u.type === "plunger_drop") {
-    // Cae una sopapa destapacaños del cielo y la revolea pegando fuerte!
+    // Peru primero se come una HAMBURGUESA (+12 HP!) y luego cae la sopapa destapacaños del cielo y pega!
     const target = caster.playerNum === 1 ? p2 : p1;
     projectiles.push({
-      kind: "plunger",
+      kind: "burger",
       owner: caster.playerNum,
-      x: target.x,
-      y: -60,
+      x: caster.x + f * 24,
+      y: caster.y - 118,
       vx: 0,
-      vy: 6.2,
+      vy: 1.8,
       facing: f,
-      w: 58,
-      h: 86,
-      color: "#d93644",
-      color2: "#c28e5c",
-      damage: 18,
-      life: 95,
-      hitOnce: false,
+      w: 44,
+      h: 36,
+      color: "#e6a23c",
+      color2: "#7d3d22",
+      damage: 0,
+      life: 48,
+      hitOnce: true,
     });
-    schedule(1.1, () => {
+    schedule(0.6, () => {
       if (state !== "FIGHT") return;
+      caster.hp = Math.min(caster.maxHp, caster.hp + 12);
+      spawnPopup(caster.x, caster.y - 154, "ÑAM! +12 HP", "#42f57b", 1.15);
+      spawnParticles(caster.x + f * 14, caster.y - 96, "#e6a23c", 14, 3.6, 0.16);
+      audio.menuSelect();
+    });
+    schedule(0.95, () => {
+      if (state !== "FIGHT") return;
+      projectiles.push({
+        kind: "plunger",
+        owner: caster.playerNum,
+        x: target.x,
+        y: -60,
+        vx: 0,
+        vy: 6.4,
+        facing: f,
+        w: 58,
+        h: 86,
+        color: "#d93644",
+        color2: "#c28e5c",
+        damage: 16,
+        life: 95,
+        hitOnce: false,
+      });
+    });
+    schedule(1.85, () => {
+      if (state !== "FIGHT") return;
+      caster.anim = "punch";
+      caster.actionTimer = 0.34;
       audio.hitHeavy();
       projectiles.push({
         kind: "plunger",
         owner: caster.playerNum,
         x: caster.x + f * 36,
         y: caster.y - 74,
-        vx: f * 6.4,
+        vx: f * 6.8,
         vy: 0,
         facing: f,
         w: 60,
         h: 72,
         color: "#d93644",
         color2: "#c28e5c",
-        damage: 15,
+        damage: 16,
         life: 95,
         hitOnce: false,
       });
     });
   } else if (u.type === "boca_flag") {
-    // Caen camiseta blanca/amarilla de Boca y piluso de Boca del cielo + bandera "SIEMPRE MONO NUNCA SAPO"!
-    const target = caster.playerNum === 1 ? p2 : p1;
+    // Boffa ya cambió a su skin real de Boca (blanca/amarilla + piluso)! Ahora golpea con la bandera!
     projectiles.push({
       kind: "boca_drop",
       owner: caster.playerNum,
       x: caster.x,
       y: -50,
       vx: 0,
-      vy: 4.5,
+      vy: 5.2,
       facing: f,
       w: 56,
       h: 64,
       color: "#f5f5f5",
       color2: "#ffd000",
-      damage: 10,
-      life: 85,
+      damage: 0,
+      life: 52,
       hitOnce: true,
     });
-    schedule(0.95, () => {
-      if (state !== "FIGHT") return;
-      audio.ultiBlast();
-      projectiles.push({
-        kind: "boca_flag",
-        owner: caster.playerNum,
-        x: caster.x + f * 48,
-        y: caster.y - 84,
-        vx: f * 5.6,
-        vy: 0,
-        facing: f,
-        w: 162,
-        h: 66,
-        color: "#0b3d91",
-        color2: "#ffd000",
-        damage: 28,
-        life: 115,
-        hitOnce: false,
+    for (let i = 0; i < 2; i++) {
+      schedule(0.75 + i * 0.72, () => {
+        if (state !== "FIGHT") return;
+        caster.anim = i === 0 ? "punch" : "kick";
+        caster.actionTimer = 0.36;
+        caster.vx = f * 5.2;
+        audio.ultiBlast();
+        projectiles.push({
+          kind: "boca_flag",
+          owner: caster.playerNum,
+          x: caster.x + f * 52,
+          y: caster.y - 84,
+          vx: f * 6.0,
+          vy: 0,
+          facing: f,
+          w: 162,
+          h: 66,
+          color: "#0b3d91",
+          color2: "#ffd000",
+          damage: 16,
+          life: 110,
+          hitOnce: false,
+        });
       });
-    });
+    }
   } else {
     projectiles.push({
       kind: "smoke",
@@ -1043,34 +1077,44 @@ function updateParticles(dt) {
     const sm = summons[i];
     sm.timer -= dt;
     sm.attackCd -= dt;
-    if (sm.lungeTimer > 0) sm.lungeTimer -= dt;
+    if (sm.lungeTimer > 0) {
+      sm.lungeTimer -= dt;
+      if (sm.lungeTimer <= 0) sm.anim = "idle";
+    }
     const owner = sm.owner === 1 ? p1 : p2;
     const opp = sm.owner === 1 ? p2 : p1;
     const dist = opp.x - sm.x;
     sm.facing = dist >= 0 ? 1 : -1;
-    if (Math.abs(dist) > 84) {
-      sm.x += sm.facing * 2.1;
+    if (Math.abs(dist) > 58 && sm.lungeTimer <= 0) {
+      sm.x += sm.facing * 3.1;
     }
     sm.x = Math.max(STAGE_LEFT, Math.min(STAGE_RIGHT, sm.x));
     if (state === "FIGHT" && sm.attackCd <= 0 && opp.hp > 0) {
-      sm.attackCd = 1.25;
-      sm.lungeTimer = 0.25;
-      audio.whiff();
-      projectiles.push({
-        kind: "peace_hand",
-        owner: sm.owner,
-        x: sm.x + sm.facing * 26,
-        y: sm.y - 78,
-        vx: sm.facing * 5.8,
-        facing: sm.facing,
-        w: 58,
-        h: 72,
-        color: "#38b6ff",
-        color2: "#ffe047",
-        damage: 8,
-        life: 90,
-        hitOnce: false,
-      });
+      const seq = ["punch", "uppercut", "kick", "sweep"];
+      sm.anim = seq[sm.comboStep % seq.length];
+      sm.comboStep += 1;
+      sm.attackCd = 0.78;
+      sm.lungeTimer = 0.34;
+      audio.hitLight();
+      if (Math.abs(dist) < 115) {
+        applyHit(owner, opp, 7, sm.anim === "uppercut" || sm.anim === "kick", false);
+      } else {
+        projectiles.push({
+          kind: "peace_hand",
+          owner: sm.owner,
+          x: sm.x + sm.facing * 26,
+          y: sm.y - 78,
+          vx: sm.facing * 6.0,
+          facing: sm.facing,
+          w: 58,
+          h: 72,
+          color: "#38b6ff",
+          color2: "#ffe047",
+          damage: 7,
+          life: 90,
+          hitOnce: false,
+        });
+      }
     }
     if (sm.timer <= 0) {
       spawnParticles(sm.x, sm.y - 72, "#38b6ff", 12, 3.8, 0.05);
@@ -1339,6 +1383,17 @@ function drawProjectiles() {
       ctx.save(); ctx.translate(9, 2); ctx.rotate(0.28);
       ctx.beginPath(); ctx.roundRect(-7, -38, 14, 42, 6); ctx.fill(); ctx.stroke(); ctx.restore();
       drawText("V", 0, 16, 12, "#0b3d91", "center", "#ffe047");
+    } else if (pr.kind === "burger") {
+      // Juicy retro hamburger that Peru eats before swinging the plunger!
+      ctx.translate(pr.x, pr.y);
+      ctx.fillStyle = "#e6a23c"; // top bun
+      ctx.strokeStyle = "#5c3415";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -6, 20, 10, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#42c759"; ctx.fillRect(-19, -6, 38, 4); // lettuce
+      ctx.fillStyle = "#ffcc33"; ctx.fillRect(-18, -2, 36, 3); // cheese
+      ctx.fillStyle = "#6e341b"; ctx.fillRect(-19, 1, 38, 6); // patty
+      ctx.fillStyle = "#e6a23c"; ctx.fillRect(-18, 7, 36, 6); ctx.strokeRect(-18, 7, 36, 6); // bottom bun
     } else if (pr.kind === "plunger") {
       // Giant red rubber plunger (sopapa destapacaños)!
       ctx.translate(pr.x, pr.y);
@@ -1651,19 +1706,21 @@ function renderFight() {
   });
 
   for (const sm of summons) {
-    const simg = propImages[sm.propKey];
+    const frameKey = sm.anim || "idle";
+    const simg = (cfkFrames[frameKey]?.complete && cfkFrames[frameKey].naturalWidth > 0)
+      ? cfkFrames[frameKey]
+      : propImages[sm.propKey];
     if (!simg || !simg.complete || simg.naturalWidth === 0) continue;
-    const sh = 142;
+    const sh = frameKey === "sweep" ? 112 : 142;
     const sw = sh * (simg.naturalWidth / simg.naturalHeight);
     ctx.save();
     ctx.translate(Math.round(sm.x), Math.round(sm.y));
     ctx.fillStyle = "rgba(0,0,0,0.38)";
-    ctx.beginPath(); ctx.ellipse(0, 2, sw * 0.42, 6, 0, 0, Math.PI * 2); ctx.fill();
-    // Subtle sky-blue ally aura
-    ctx.fillStyle = "rgba(56,182,255,0.22)";
+    ctx.beginPath(); ctx.ellipse(0, 2, Math.max(26, sw * 0.42), 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(56,182,255,0.24)";
     ctx.beginPath(); ctx.ellipse(0, -sh * 0.5, sw * 0.65, sh * 0.52, 0, 0, Math.PI * 2); ctx.fill();
     ctx.scale(sm.facing, 1);
-    if (sm.lungeTimer > 0) ctx.translate(10, -4);
+    if (sm.lungeTimer > 0) ctx.translate(14, -4);
     ctx.drawImage(simg, -sw / 2, -sh, sw, sh);
     ctx.restore();
   }
