@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Los Farsantes Kombat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css?v=3" />
+  </head>
+  <body>
+    <div class="cabinet">
+      <div class="top-bar">
+        <div class="brand">LOS FARSANTES <span>KOMBAT</span></div>
+        <div class="toolbar">
+          <button id="btn-crt" class="chip active" title="Activar/desactivar filtro CRT">
+            CRT: ON
+          </button>
+          <button id="btn-bgm" class="chip" title="Activar/desactivar música 8-bit">
+            MUSICA: OFF
+          </button>
+          <button id="btn-sfx" class="chip active" title="Activar/desactivar efectos">
+            SFX: ON
+          </button>
+          <button id="btn-fullscreen" class="chip" title="Pantalla completa">
+            FULL
+          </button>
+        </div>
+      </div>
+
+      <div class="screen-frame" id="screen-frame">
+        <canvas id="game" width="640" height="360"></canvas>
+        <div class="crt-overlay" id="crt-overlay"></div>
+      </div>
+
+      <div class="controls-strip">
+        <div class="ctrl-group p1">
+          <span class="tag">P1</span>
+          <span><kbd>A</kbd><kbd>D</kbd> Mover</span>
+          <span><kbd>Shift</kbd> Dash</span>
+          <span><kbd>W</kbd> Saltar</span>
+          <span><kbd>F</kbd>x3 Combo</span>
+          <span><kbd>S</kbd>+<kbd>F</kbd> Gancho</span>
+          <span><kbd>S</kbd>+<kbd>G</kbd> Barrida</span>
+          <span><kbd>H</kbd> <b>ULTI</b></span>
+        </div>
+        <div class="ctrl-group p2">
+          <span class="tag">P2</span>
+          <span><kbd>←</kbd><kbd>→</kbd> Mover</span>
+          <span><kbd>Shift</kbd> Dash</span>
+          <span><kbd>↑</kbd> Saltar</span>
+          <span><kbd>J</kbd>x3 Combo</span>
+          <span><kbd>↓</kbd>+<kbd>J</kbd> Gancho</span>
+          <span><kbd>↓</kbd>+<kbd>K</kbd> Barrida</span>
+          <span><kbd>L</kbd> <b>ULTI</b></span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="src/main.js?v=5"></script>
+  </body>
+</html>
